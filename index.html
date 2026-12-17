@@ -144,7 +144,6 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
 .certbox{margin-top:16px}
 #certCanvas{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:#fff}
 .hint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
-.recnote{font-size:14px;color:#4F5F66;background:#F2F7F5;border-radius:12px;padding:9px 14px;text-align:center;margin:8px auto 14px;line-height:1.85;max-width:760px}
 /* confetti */
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
 #confetti.on{display:block}
@@ -298,16 +297,15 @@ header{background:linear-gradient(150deg,#06342D,#0E7C6B 58%,#14B29F);padding:13
         <div class="field">
           <label for="nameStart">اسم الطالب (اختياري — تقدر تكتبه بعد الكويز)</label>
           <input id="nameStart" type="text" placeholder="اكتب اسمك هنا" autocomplete="off" maxlength="60">
-          <small>الاسم بيظهر على الشهادة، وبيتسجل مع المحاولة.</small>
+          <small>الاسم بيظهر على الشهادة في آخر الكويز.</small>
         </div>
         <div class="field">
           <label for="schoolStart">اسم المدرسة (اختياري)</label>
           <input id="schoolStart" type="text" placeholder="اكتب اسم مدرستك" autocomplete="off" maxlength="60">
-          <small>بيظهر على الشهادة تحت اسمك، وبيتسجل مع المحاولة.</small>
+          <small>بيظهر على الشهادة تحت اسمك.</small>
         </div>
       </div>
       <button class="btn btn-main" id="startBtn">ابدأ الكويز</button>
-      <p class="recnote" id="recNote">أول ما تضغط ابدأ، المحاولة بتتسجل في شيت نتائج الإدارة لمتابعة المستوى، والنتيجة بعد التصحيح. الاسم واسم المدرسة اختياريين.</p>
       <button class="btn btn-ghost" id="allBtn">كل الأسئلة (مرة واحدة)</button>
       <p class="hint">أسئلة النماذج الاسترشادية لمادة الدراسات الاجتماعية، وكل محاولة بتجيب ٣٠ سؤال عشوائي: ٢٥ اختيار من متعدد و٥ أسئلة مقالية.</p>
       <p class="prov">نسخة مبدئية — الأسئلة لسه بتتراجع وبتتحدّث، والمحتوى ممكن يتغير قبل النسخة النهائية.</p>

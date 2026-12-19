@@ -154,6 +154,15 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
 .prov{margin:14px 0 0;padding:11px 14px;border-radius:14px;background:#FFF6DF;border:1px solid #EFD79A;color:#7A5A12;font-size:13px;line-height:1.75;font-weight:700;text-align:center}
 .stim{background:#F7FBF9;border:1px solid #CFE6DF;border-right:6px solid var(--turq2);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15.5px;line-height:1.95;color:var(--ink);white-space:pre-wrap}
 .revstim{margin:4px 0 8px;font-size:15px;background:#F3FAF7}
+.qfig{margin:0 0 14px;text-align:center}
+.qfig img{max-width:100%;height:auto;border:1px solid #CFE6DF;border-radius:12px;background:#fff;cursor:zoom-in;display:block;margin:0 auto}
+.qfigcap{font-size:13.5px;color:#5A6B72;margin-top:7px;line-height:1.8}
+.revfig{margin:6px 0 10px}
+.zoombox{position:fixed;inset:0;background:rgba(5,24,31,.95);z-index:99999;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding:52px 8px 18px}
+.zoombox.on{display:block}
+.zoombox img{display:block;width:min(175vw,1500px);max-width:none;height:auto;background:#fff;border-radius:8px;margin:0 auto}
+.zoombox .zx{position:fixed;top:8px;left:8px;z-index:100000;background:#fff;color:#0E5C4F;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;line-height:42px;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);padding:0}
+.zoombox .zh{position:fixed;top:18px;right:12px;color:#fff;font-size:12.5px;opacity:.85}
 .btn-ghost{background:#fff;color:var(--turq3);border:1.5px solid var(--turq2);margin-top:10px}
 .allbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .alltitle{font-size:19px;margin:0;color:var(--turq3);flex:1}
@@ -323,6 +332,10 @@ header{background:linear-gradient(150deg,#06342D,#0E7C6B 58%,#14B29F);padding:13
     <div class="card qcard" id="qCard">
       <span class="qtag" id="qTag">النموذج الأول</span>
       <div class="stim" id="qStim" style="display:none"></div>
+      <figure class="qfig" id="qFig" style="display:none">
+        <img id="qFigImg" alt="خريطة السؤال من نموذج الوزارة">
+        <figcaption class="qfigcap" id="qFigCap"></figcaption>
+      </figure>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts"></div>
       <p class="hint" id="pickHint" style="display:none">اختار إجابة الأول عشان تعدّي للسؤال اللي بعده.</p>
@@ -378,6 +391,26 @@ const PER_ATTEMPT = 30;   // الافتراضي هنا = العربي (الما�
 const PASS_PCT = 50;
 const LETTERS = ["أ","ب","ج","د"];
 const $ = (id)=>document.getElementById(id);
+/* ===== تكبير الخريطة ===== */
+function openZoom(src, alt){
+  const zb = $("zoomBox"), zi = $("zoomImg");
+  if(!zb || !zi || !src) return;
+  zi.src = src; zi.alt = alt || "";
+  zb.classList.add("on"); zb.scrollTop = 0; zb.scrollLeft = 0;
+  document.documentElement.style.overflow = "hidden";
+}
+function closeZoom(){
+  const zb = $("zoomBox");
+  if(!zb) return;
+  zb.classList.remove("on");
+  document.documentElement.style.overflow = "";
+}
+document.addEventListener("click", function(e){
+  const t = e.target;
+  if(t && t.tagName === "IMG" && t.closest && t.closest(".qfig")){ openZoom(t.getAttribute("src"), t.getAttribute("alt")); return; }
+  if(t && (t.id === "zoomClose" || t.id === "zoomBox")){ closeZoom(); }
+});
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeZoom(); });
 
 /* ================= إعدادات المادة (متعدد المواد) ================= */
 const QS = new URLSearchParams(location.search);
@@ -588,7 +621,7 @@ function toAttemptItems(list){
     const opts = (isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: !isRef && j===q.a})));
     if(!isEssay && !isRef) shuffle(opts);
     return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : (isRef ? "reference" : "mcq"), opts,
-            note: q.note || "", gid: q.gid ? String(q.gid) : "", stim: q.stim || "", gt: q.gt || "", n: q.n || "", prop: q.proposed ? 1 : 0, ord: Number(q.ord)||0};
+            note: q.note || "", gid: q.gid ? String(q.gid) : "", stim: q.stim || "", img: q.img || "", imgcap: q.imgcap || "", gt: q.gt || "", n: q.n || "", prop: q.proposed ? 1 : 0, ord: Number(q.ord)||0};
   });
 }
 function pickQuestions(){
@@ -727,6 +760,20 @@ function renderQuestion(){
     if(item.stim){ stimEl.textContent = item.stim; stimEl.style.display = "block"; }
     else { stimEl.textContent = ""; stimEl.style.display = "none"; }
   }
+  const figEl = $("qFig"), figImg = $("qFigImg"), figCap = $("qFigCap");
+  if(figEl){
+    if(item.img){
+      figImg.src = item.img;
+      figImg.alt = item.imgcap || "خريطة السؤال";
+      figCap.textContent = item.imgcap || "";
+      figCap.style.display = item.imgcap ? "block" : "none";
+      figEl.style.display = "block";
+    } else {
+      figImg.removeAttribute("src");
+      figCap.textContent = "";
+      figEl.style.display = "none";
+    }
+  }
   $("qTrack").style.width = ((idx)/attempt.length*100)+"%";
   $("nextBtn").style.display = "none";
   $("pickHint").style.display = "none";
@@ -796,18 +843,18 @@ $("nextBtn").onclick = ()=>{
   const item = attempt[idx];
   if(item.type === "reference"){
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
   } else if(item.type === "essay"){
     const txt = (($("essayBox") && $("essayBox").value) || "").trim();
     if(!txt){ $("pickHint").style.display = "block"; return; }
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
   } else {
     if(sel < 0){ $("pickHint").style.display = "block"; return; }
     answered = true;
     const rightIdx = item.opts.findIndex(o=>o.ok);
     const ok = sel === rightIdx;
-    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
     if(ok) correct++;
   }
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
@@ -873,6 +920,15 @@ function finish(){
       st.className = "stim revstim";
       st.textContent = p.stim;
       rv.appendChild(st);
+    }
+    if(p.img && (i === 0 || picks[i-1].gid !== p.gid)){
+      const fg = document.createElement("figure");
+      fg.className = "qfig revfig";
+      const fim = document.createElement("img");
+      fim.src = p.img; fim.alt = p.imgcap || "خريطة السؤال";
+      fg.appendChild(fim);
+      if(p.imgcap){ const fcp = document.createElement("figcaption"); fcp.className = "qfigcap"; fcp.textContent = p.imgcap; fg.appendChild(fcp); }
+      rv.appendChild(fg);
     }
     if(p.type === "reference"){
       d.className = "rev essay";
@@ -1241,5 +1297,10 @@ function confetti(){
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if($("scResult").classList.contains("on")) drawCert(); });
 flushQueue();
 </script>
+<div class="zoombox" id="zoomBox" aria-hidden="true">
+  <button class="zx" id="zoomClose" aria-label="إغلاق">×</button>
+  <span class="zh">اسحب أو كبّر بإصبعين · اضغط × للإغلاق</span>
+  <img id="zoomImg" alt="خريطة مكبّرة">
+</div>
 </body>
   </html>

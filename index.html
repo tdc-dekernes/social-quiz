@@ -1322,11 +1322,87 @@ function buildPDF(jpeg, iw, ih){
 $("nameCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTimeout(drawCert, 250); };
 $("schoolCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTimeout(drawCert, 250); };
 
+/* ===== أوفرلاي حفظ الشهادة: لمتصفح فيسبوك/إنستجرام الداخلي (مفيش تحميل ولا مشاركة) ===== */
+function certPageLink(){
+  try{ return location.origin + location.pathname; }catch(e){ return location.href; }
+}
+function closeCertOverlay(){
+  var b = document.getElementById("certSaveOverlay");
+  if(b) b.remove();
+  document.documentElement.style.overflow = "";
+}
+function copyCertLink(btn){
+  var link = certPageLink();
+  var done = function(){
+    if(btn){ var t = btn.textContent; btn.textContent = "اتنسخ ✓"; setTimeout(function(){ btn.textContent = t; }, 1800); }
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(done).catch(fallback);
+      return;
+    }
+  }catch(e){}
+  fallback();
+  function fallback(){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = link; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      document.execCommand("copy"); ta.remove(); done();
+    }catch(e){ alert(link); }
+  }
+}
+function showCertOverlay(dataURL){
+  closeCertOverlay();
+  var box = document.createElement("div");
+  box.id = "certSaveOverlay";
+  box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#08201C;display:flex;flex-direction:column;align-items:center;padding:14px 12px 24px;overflow-y:auto;-webkit-overflow-scrolling:touch";
+  var bar = document.createElement("div");
+  bar.style.cssText = "width:100%;max-width:820px;display:flex;justify-content:flex-start;margin-bottom:8px";
+  var close = document.createElement("button");
+  close.type = "button"; close.textContent = "إغلاق ✕";
+  close.style.cssText = "background:#12A594;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-family:inherit;font-size:16px;font-weight:800";
+  close.onclick = closeCertOverlay;
+  bar.appendChild(close);
+
+  var img = document.createElement("img");
+  img.src = dataURL; img.alt = "الشهادة جاهزة للحفظ";
+  img.style.cssText = "width:100%;max-width:820px;border-radius:12px;background:#fff;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto";
+
+  var tip = document.createElement("p");
+  tip.textContent = "اضغط مطوّل على الصورة واختار «حفظ الصورة»";
+  tip.style.cssText = "margin:14px 0 6px;color:#fff;font-size:20px;font-weight:800;text-align:center;line-height:1.8";
+
+  var sub = document.createElement("p");
+  sub.textContent = "لو مش عارف تحفظها من هنا: اضغط «افتح في متصفح» تحت، أو انسخ اللينك وافتحه في كروم أو سفاري وحمّل الشهادة من هناك.";
+  sub.style.cssText = "margin:0 0 14px;color:#CFE3DE;font-size:15px;text-align:center;line-height:1.9;max-width:760px";
+
+  var row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;justify-content:center";
+
+  var open = document.createElement("a");
+  open.href = certPageLink(); open.target = "_blank"; open.rel = "noopener";
+  open.textContent = "افتح في متصفح";
+  open.style.cssText = "background:#F5C542;color:#4A3706;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:800;text-decoration:none";
+
+  var copy = document.createElement("button");
+  copy.type = "button"; copy.textContent = "انسخ اللينك";
+  copy.style.cssText = "background:#0E7C6B;color:#fff;border:2px solid #12A594;border-radius:999px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:800";
+  copy.onclick = function(){ copyCertLink(copy); };
+
+  row.appendChild(open); row.appendChild(copy);
+  box.appendChild(bar); box.appendChild(img); box.appendChild(tip); box.appendChild(sub); box.appendChild(row);
+  document.body.appendChild(box);
+  document.documentElement.style.overflow = "hidden";
+  try{ box.scrollTop = 0; }catch(e){}
+}
+
 $("certBtn").onclick = ()=>{
   sndTap();
   drawCert(()=>{
     try{
       const url = $("certCanvas").toDataURL("image/png");
+      if(CERT_INAPP){ showCertOverlay(url); return; }   // فيسبوك/إنستجرام: مفيش تحميل ولا مشاركة
       const blob = certBlobFromURL(url);
       showCertPreview(blob, blob, $);
       deliverCert(blob, certFileName("png"));
@@ -1337,6 +1413,7 @@ $("certBtn").onclick = ()=>{
 
 $("certPdfBtn").onclick = ()=>{
   sndTap();
+  if(CERT_INAPP){ alert("لو عايز الشهادة PDF: افتح الصفحة في كروم أو سفاري وحمّلها من هناك، أو احفظ صورة الشهادة من الزرار اللي فوق."); return; }
   drawCert(()=>{
     try{
       const cv = $("certCanvas");

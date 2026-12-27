@@ -918,6 +918,13 @@ function finish(){
   rv.appendChild(sum);
   picks.forEach((p,i)=>{
     const d = document.createElement("div");
+    if(p.gt && (i === 0 || picks[i-1].gt !== p.gt)){
+      const gh = document.createElement("h4");
+      gh.className = "revunit";
+      gh.style.cssText = "margin:18px 0 10px;padding:9px 12px;border-radius:12px;background:#FBF3DC;border:1px solid #E6DCC4;color:#0A5C50;font-size:15px;text-align:center";
+      gh.textContent = p.gt;
+      rv.appendChild(gh);
+    }
     if(p.stim && (i === 0 || picks[i-1].gid !== p.gid)){
       const st = document.createElement("div");
       st.className = "stim revstim";
@@ -1189,6 +1196,84 @@ function certFileName(ext){
   return "شهادة-" + name.replace(/\s+/g,"-") + "." + ext;
 }
 
+/* ===== تنزيل الشهادة: بيشتغل على الديسكتوب والموبايل وجوه فيسبوك/إنستجرام ===== */
+var CERT_UA = (navigator.userAgent || "");
+var CERT_IOS = /iPad|iPhone|iPod/.test(CERT_UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var CERT_INAPP = /FBAN|FBAV|FB_IAB|FB4A|Instagram|Messenger|Line\/|MicroMessenger|Twitter/i.test(CERT_UA);
+
+function certBlobFromURL(url){
+  var parts = String(url).split(",");
+  var mime = (parts[0].match(/data:([^;]+)/) || [])[1] || "image/png";
+  var bin = atob(parts[1] || "");
+  var u8 = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], {type: mime});
+}
+
+function certPanel(getEl){
+  var box = document.getElementById("certHelp");
+  if(box) return box;
+  var cv = getEl("certCanvas");
+  if(!cv || !cv.parentNode) return null;
+  box = document.createElement("div");
+  box.id = "certHelp";
+  box.style.cssText = "margin:14px auto 0;max-width:720px;text-align:center";
+  var img = document.createElement("img");
+  img.id = "certPreview";
+  img.alt = "الشهادة جاهزة للحفظ";
+  img.style.cssText = "width:100%;border:1px solid #E6DCC4;border-radius:14px;background:#fff;display:block";
+  var p = document.createElement("p");
+  p.style.cssText = "margin:10px 0 6px;font-size:15px;line-height:1.9;color:#3A554F";
+  p.textContent = "لو التحميل ما اشتغلش عندك: اضغط مطوّل على الصورة اللي فوق واختار «حفظ الصورة»، أو افتح الصفحة في Chrome أو Safari وحمّلها من هناك.";
+  var a = document.createElement("a");
+  a.id = "certOpen"; a.target = "_blank"; a.rel = "noopener"; a.href = "#";
+  a.style.cssText = "display:inline-block;font-size:15px;color:#0E7C6B;text-decoration:underline";
+  a.textContent = "افتح الملف في تاب جديد";
+  box.appendChild(img); box.appendChild(p); box.appendChild(a);
+  cv.parentNode.insertBefore(box, cv.nextSibling);
+  return box;
+}
+
+function showCertPreview(imgBlob, fileBlob, getEl){
+  try{
+    if(!imgBlob) return;
+    if(!certPanel(getEl)) return;
+    var img = document.getElementById("certPreview");
+    var lnk = document.getElementById("certOpen");
+    if(img) img.src = URL.createObjectURL(imgBlob);
+    if(lnk) lnk.href = URL.createObjectURL(fileBlob || imgBlob);
+  }catch(e){ console.error("cert preview:", e); }
+}
+
+function certAnchorDownload(blob, filename){
+  try{
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename; a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ if(a.parentNode) a.remove(); }, 60000);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 300000);
+    return true;
+  }catch(e){ console.error("cert download:", e); return false; }
+}
+
+/* مشاركة النظام الأول على الموبايل (جوه فيسبوك وآيفون مفيش تحميل مباشر)، وبعدها التنزيل العادي */
+function deliverCert(blob, filename){
+  if(!blob) return;
+  var file = null;
+  try{ if(typeof File === "function") file = new File([blob], filename, {type: blob.type || "application/octet-stream"}); }catch(e){}
+  var canShareFiles = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]}));
+  if(canShareFiles && (CERT_IOS || CERT_INAPP)){
+    try{
+      var pr = navigator.share({files:[file], title: filename});
+      if(pr && pr.catch) pr.catch(function(err){ if(!err || err.name !== "AbortError") certAnchorDownload(blob, filename); });
+      return;
+    }catch(e){}
+  }
+  certAnchorDownload(blob, filename);
+}
+
 function saveBlob(blob, filename){
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1241,11 +1326,11 @@ $("certBtn").onclick = ()=>{
   sndTap();
   drawCert(()=>{
     try{
-      $("certCanvas").toBlob((blob)=>{
-        if(!blob){ console.error("PNG export: toBlob رجّع null"); return; }
-        saveBlob(blob, certFileName("png"));
-        sendResult("png");
-      }, "image/png");
+      const url = $("certCanvas").toDataURL("image/png");
+      const blob = certBlobFromURL(url);
+      showCertPreview(blob, blob, $);
+      deliverCert(blob, certFileName("png"));
+      sendResult("png");
     }catch(e){ console.error("PNG export failed:", e); }
   });
 };
@@ -1260,7 +1345,9 @@ $("certPdfBtn").onclick = ()=>{
       const bytes = new Uint8Array(bin.length);
       for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
       const pdf = buildPDF(bytes, cv.width, cv.height);
-      saveBlob(new Blob([pdf], {type:"application/pdf"}), certFileName("pdf"));
+      const pdfBlob = new Blob([pdf], {type:"application/pdf"});
+      showCertPreview(certBlobFromURL(cv.toDataURL("image/png")), pdfBlob, $);
+      deliverCert(pdfBlob, certFileName("pdf"));
       sendResult("pdf");
     }catch(e){ console.error("PDF export failed:", e); }
   });

@@ -1381,7 +1381,8 @@ function showCertOverlay(dataURL){
   row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;justify-content:center";
 
   var open = document.createElement("a");
-  open.href = certPageLink(); open.target = "_blank"; open.rel = "noopener";
+  open.href = (typeof window.__certUrl === "string" && window.__certUrl) ? window.__certUrl : certPageLink();
+  open.target = "_blank"; open.rel = "noopener";
   open.textContent = "افتح في متصفح";
   open.style.cssText = "background:#F5C542;color:#4A3706;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:800;text-decoration:none";
 
@@ -1397,12 +1398,77 @@ function showCertOverlay(dataURL){
   try{ box.scrollTop = 0; }catch(e){}
 }
 
+/* ===== ضغطة واحدة: افتح الشهادة في كروم ومعاها بياناتها ===== */
+function certPack(){
+  var s = (typeof resultSnap !== "undefined" && resultSnap) ? resultSnap : {correct:0,total:0,pct:0,passed:false,attemptLen:0,essayN:0};
+  var data = {
+    n: ($("nameCert").value||"").trim(),
+    sc: ($("schoolCert").value||"").trim(),
+    c: s.correct||0, t: s.total||0, p: s.pct||0, ps: s.passed?1:0,
+    a: s.attemptLen||0, e: s.essayN||0,
+    dt: (typeof today==="function") ? today() : ""
+  };
+  var b64 = "";
+  try{ b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))); }catch(e){ b64 = ""; }
+  return {data:data, b64:b64, url: location.origin + location.pathname + "?cert=" + encodeURIComponent(b64)};
+}
+function certIntentUrl(target){
+  try{
+    var u = new URL(target);
+    return "intent://" + u.host + u.pathname + u.search +
+      "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(target) + ";end";
+  }catch(e){ return target; }
+}
+/* يفتح الشهادة في كروم (أندرويد) أو يشارك اللينك (آيفون)، ويرجّع true لو اتعمل حاجة */
+function openCertInBrowser(){
+  var pack = certPack();
+  window.__certUrl = pack.url;
+  if(CERT_IOS){
+    var shared = false;
+    try{
+      if(navigator.share){
+        var pr = navigator.share({title: "شهادة " + (pack.data.n||""), text: "افتح اللينك ده في سفاري أو كروم وحمّل شهادتك.", url: pack.url});
+        if(pr && pr.catch) pr.catch(function(){});
+        shared = true;
+      }
+    }catch(e){}
+    return shared;
+  }
+  try{ location.href = certIntentUrl(pack.url); return true; }catch(e){ return false; }
+}
+function bootFromCertParam(){
+  var p = "";
+  try{ p = new URLSearchParams(location.search).get("cert") || ""; }catch(e){ p = ""; }
+  if(!p) return false;
+  var d = null;
+  try{ d = JSON.parse(decodeURIComponent(escape(atob(p)))); }catch(e){ return false; }
+  if(!d) return false;
+  try{
+    resultSnap = {correct: d.c||0, total: d.t||0, attemptLen: d.a||0, essayN: d.e||0, pct: d.p||0, passed: !!d.ps};
+    $("nameCert").value = d.n || "";
+    $("schoolCert").value = d.sc || "";
+    $("rPct").textContent = ar(resultSnap.pct) + "%";
+    $("rCorrect").textContent = ar(resultSnap.correct);
+    $("rWrong").textContent = ar(Math.max(0, resultSnap.total - resultSnap.correct));
+    $("rTotal").textContent = ar(resultSnap.attemptLen || resultSnap.total);
+    $("rMsg").textContent = resultSnap.passed ? "مبروك لقد نجحت" : "محاولة كويسة، جرّب تاني";
+    var rv = $("review"); if(rv) rv.innerHTML = "";
+    show("scResult");
+    drawCert();
+    return true;
+  }catch(e){ console.error("cert boot:", e); return false; }
+}
+
 $("certBtn").onclick = ()=>{
   sndTap();
   drawCert(()=>{
     try{
       const url = $("certCanvas").toDataURL("image/png");
-      if(CERT_INAPP){ showCertOverlay(url); return; }   // فيسبوك/إنستجرام: مفيش تحميل ولا مشاركة
+      if(CERT_INAPP){                                  // فيسبوك/إنستجرام: ضغطة واحدة تفتح كروم بالشهادة
+        const opened = openCertInBrowser();
+        showCertOverlay(url, opened);                   // الأوفرلاي احتياطي لو المتصفح مافتحش
+        return;
+      }
       const blob = certBlobFromURL(url);
       showCertPreview(blob, blob, $);
       deliverCert(blob, certFileName("png"));
@@ -1463,6 +1529,7 @@ function confetti(){
 
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if($("scResult").classList.contains("on")) drawCert(); });
 flushQueue();
+try{ bootFromCertParam(); }catch(e){ console.error("cert boot:", e); }
 </script>
 <div class="zoombox" id="zoomBox" aria-hidden="true">
   <button class="zx" id="zoomClose" aria-label="إغلاق">×</button>

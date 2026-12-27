@@ -846,18 +846,18 @@ $("nextBtn").onclick = ()=>{
   const item = attempt[idx];
   if(item.type === "reference"){
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, gt:item.gt || "", stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
   } else if(item.type === "essay"){
     const txt = (($("essayBox") && $("essayBox").value) || "").trim();
     if(!txt){ $("pickHint").style.display = "block"; return; }
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, gt:item.gt || "", stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
   } else {
     if(sel < 0){ $("pickHint").style.display = "block"; return; }
     answered = true;
     const rightIdx = item.opts.findIndex(o=>o.ok);
     const ok = sel === rightIdx;
-    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
+    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, gt:item.gt || "", stim:item.stim, img:item.img, imgcap:item.imgcap, prop:item.prop});
     if(ok) correct++;
   }
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";

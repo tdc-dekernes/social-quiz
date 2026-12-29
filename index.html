@@ -789,7 +789,7 @@ function renderQuestion(){
     $("qTag").textContent = item.s + " — سؤال مرجعي (مش داخل في الدرجة)";
     const note = document.createElement("div");
     note.className = "refnote";
-    note.textContent = item.note || "السؤال ده معروض في مكانه للمراجعة بس: النص الأصلي مش متوفر في المصدر، فمفيش إجابة نموذجية معتمدة ومش محسوب في الدرجة.";
+    note.textContent = item.note || "السؤال ده معروض في مكانه للمراجعة بس: النص الأصلي مش متوفر في المصدر، ومش محسوب في الدرجة.";
     box.appendChild(note);
     item.opts.forEach((o,i)=>{
       const b = document.createElement("button");
@@ -946,7 +946,7 @@ function finish(){
       const tg = document.createElement("span"); tg.className = "tag es"; tg.textContent = "مرجعي — مش داخل في الدرجة";
       d.appendChild(qs); d.appendChild(tg);
       if(p.picked){ const mine = document.createElement("div"); mine.className="w"; mine.textContent = "إجابتك: " + p.picked; d.appendChild(mine); }
-      const nt = document.createElement("div"); nt.className="a"; nt.textContent = "مفيش إجابة نموذجية معتمدة — النص الأصلي مش متوفر في المصدر.";
+      const nt = document.createElement("div"); nt.className="a"; nt.textContent = "النص الأصلي مش متوفر في المصدر.";
       d.appendChild(nt);
       rv.appendChild(d);
       return;
@@ -968,7 +968,7 @@ function finish(){
     const tg = document.createElement("span"); tg.className = "tag " + (p.ok?"ok":"no"); tg.textContent = p.ok ? "✓ صح" : "✗ غلط";
     d.appendChild(qs); d.appendChild(tg);
     if(!p.ok){ const ws=document.createElement("div"); ws.className="w"; ws.textContent = "إجابتك: "+p.picked; d.appendChild(ws); }
-    const as = document.createElement("div"); as.className="a"; as.textContent = "الإجابة الصحيحة: "+p.right + (p.prop ? " (إجابة مقترحة — مش إجابة رسمية)" : "");
+    const as = document.createElement("div"); as.className="a"; as.textContent = "الإجابة الصحيحة: "+p.right;
     d.appendChild(as);
     if(p.e){ const es = document.createElement("div"); es.className="e"; es.textContent = p.e; d.appendChild(es); }
     rv.appendChild(d);
